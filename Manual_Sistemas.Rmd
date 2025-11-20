@@ -1,0 +1,757 @@
+---
+title: "Manual_Sistemas"
+output: html_document
+---
+
+# 📘 SYSTEM DOCUMENTATION
+
+## 1. Project Information
+
+Project Name: **ClinicalLaboratory – Web Management System**\
+Student Name: **Daniel José Royero Pitre**\
+Course: **Bases de Datos II**\
+Semester: **6th semester – 2025-II**\
+Date: **19/11/25**\
+Instructor: **Jaider Jose Quintero Mendoza**
+
+Short Project Description:\
+ClinicalLaboratory is a web-based information system designed to support the management of a clinical laboratory.\
+It centralizes the registration and consultation of patients, doctors, insurers, and insurance policies, and it provides\
+modules to manage lab orders, lab test results, and a dashboard of consolidated reports.\
+The solution is built using a Django REST backend, an Angular frontend, and a relational database engine.
+
+![**System main screen**](images/clipboard-928669532.png)
+
+## 2. System Architecture Overview
+
+The *ClinicalLaboratory* platform follows a classic three-tier web architecture: a presentation layer (Angular + PrimeNG), an application layer (Django REST API), and a data layer based on a relational database.\
+The backend is configured through a `.env` file, which allows the same logical schema to be deployed transparently on different database engines (MySQL, PostgreSQL, SQL Server, or Oracle) by only changing environment variables and running the corresponding migrations.
+
+### 2.1 Architecture Description
+
+The solution is organized into the following layers:
+
+-   **Presentation layer (Frontend)**\
+    Implemented with Angular and PrimeNG.\
+    It provides the graphical user interface for:
+
+    -   Managing patients, doctors, insurers and insurance policies.
+    -   Managing lab orders and test results.
+    -   Viewing summary reports and indicators.
+
+-   **Application layer (Backend API)**\
+    Implemented with Django and Django REST Framework.\
+    It exposes RESTful endpoints that are consumed by the Angular frontend. Main responsibilities:
+
+    -   Receive HTTP/JSON requests from the frontend.
+    -   Apply business rules for clinical-laboratory workflows (patient registration, linking patients with insurers, creating orders, recording results, etc.).
+    -   Interact with the database via the Django ORM, independently of the underlying engine.
+
+-   **Data layer (Relational Database – Multi-engine)**\
+    The database schema is defined once in Django models and migrated via the ORM.\
+    The same schema can be deployed on different relational engines:
+
+    -   MySQL\
+    -   PostgreSQL\
+    -   Microsoft SQL Server\
+    -   Oracle Database
+
+    The active engine is selected through environment variables in the `.env` file (for example: engine, host, port, database name, user and password), so the application code does not change when switching from one RDBMS to another.
+
+This architecture makes the system portable across different database platforms while keeping a single code base for the backend and frontend.
+
+### 2.2 Technologies Used
+
+-   **Frontend:**
+
+    -   Angular (TypeScript)
+    -   PrimeNG (UI components and data-table)
+    -   HTML5, CSS3
+
+-   **Backend:**
+
+    -   Python
+    -   Django
+    -   Django REST Framework
+    -   python-dotenv (to load `.env` configuration)
+
+-   **Database Engine:**
+
+    -   Relational database accessed via Django ORM\
+    -   Engines tested in this project:
+        -   MySQL\
+        -   PostgreSQL\
+        -   Microsoft SQL Server\
+        -   Oracle Database
+
+    The specific engine used in each deployment is configured through the `.env` file without modifying the application source code.
+
+-   **Additional Libraries / Tools:**
+
+    -   Git and GitHub for version control
+    -   REST Client / HTTP client for API tests (for example: VS Code REST Client)
+    -   Docker or local DB instances (depending on the environment)
+
+### 2.3 Visual explanation of the system’s operation
+
+``` text
++-----------------------------+
+|          FRONTEND          |
+|  Angular + PrimeNG         |
+|  - Views /patients         |
+|  - Views /doctors          |
+|  - Views /insurers         |
+|  - Views /policies         |
+|  - Views /orders           |
+|  - Views /results          |
+|  - Views /reports          |
++-----------------------------+
+             |
+             | HTTP / JSON (REST)
+             v
++-----------------------------+
+|           BACKEND          |
+|  Django API                |
+|  - person (patients,       |
+|    doctors, insurers,      |
+|    insurer-patient)        |
+|  - order (lab orders)      |
+|  - result (lab results)    |
+|  - mytest (test catalog)   |
++-----------------------------+
+             |
+             | ORM / SQL
+             v
++-----------------------------+
+|          DATABASE          |
+|  Relational DB (PostgreSQL)|
+|  - person_patient          |
+|  - person_doctor           |
+|  - person_insurer          |
+|  - person_insurerpatient   |
+|  - order_order             |
+|  - result_result           |
+|  - mytest_test             |
++-----------------------------+
+```
+
+## 3. Database design
+
+### 3.1 Logical schema (ER model)
+
+The ClinicalLaboratory system is based on a relational data model focused on patients, doctors, insurers and laboratory activity (orders, tests and results).\
+The main entities are:
+
+-   **Patient**: person who receives the laboratory services.
+-   **Doctor**: medical professional requesting or interpreting the results.
+-   **Insurer**: health insurance company associated with patients.
+-   **Insurer–Patient**: associative entity that represents insurance policies for each patient.
+-   **Order**: laboratory order requested for a patient.
+-   **Test**: catalog of laboratory tests (stored in the `mytest_test` table).
+-   **Result**: numerical or textual outcome of a specific test for an order.
+
+![](images/clipboard-772833824.png)
+
+> > `Logical ER model`
+
+This ER model defines the cardinalities between entities, for example:
+
+-   One **patient** can have **many orders**.
+-   One **order** can have **many results**.
+-   One **patient** can be linked to **many insurers** through the **insurer–patient** entity.
+-   One **insurer** can be related to **many patients** through the same entity.
+
+These relationships guarantee that the database can represent the normal operation of a clinical laboratory.
+
+------------------------------------------------------------------------
+
+### 3.2 Physical schema and database engines
+
+The physical schema is implemented as a **relational database** that can run on different RDBMS engines:
+
+-   **MySQL**
+-   **PostgreSQL**
+-   **Microsoft SQL Server**
+-   **Oracle Database**
+
+The application uses:
+
+-   A **`.env` configuration file** to select the active engine (driver, host, port, user, password, database name).
+-   The **Django ORM and migration system** to create exactly the **same schema** in any of the supported engines.
+
+In all engines, Django follows the same naming convention:
+
+-   Each app name is used as a prefix (for example, `person_`, `order_`, `result_`, `mytest_`).
+-   Each model name becomes a table (for example, `Patient` → `person_patient`).
+
+> ![Physical database schema](images/clipboard-4121866823.png)\
+
+The main tables created by the ORM are:
+
+-   `person_patient`
+-   `person_doctor`
+-   `person_insurer`
+-   `person_insurerpatient`
+-   `order_order`
+-   `result_result`
+-   `mytest_test`
+
+Although the storage engine changes (MySQL, PostgreSQL, SQL Server or Oracle), the **structure and relationships** of the schema remain identical because they are defined at the Django model level and applied through migrations.
+
+------------------------------------------------------------------------
+
+### 3.3 Normalization
+
+The database design follows **Third Normal Form (3NF)** to reduce redundancy and update anomalies:
+
+-   Patient information (name, document, contact data) is stored **only** in `person_patient`.
+-   Doctor information is stored in `person_doctor`.
+-   Insurer information is stored in `person_insurer`.
+-   The many–to–many relationship between patients and insurers is placed in `person_insurerpatient`, avoiding duplicated policy data inside the patient table.
+-   Laboratory orders are stored in `order_order`, and their results in `result_result`, separating the **event** (the order) from the **measurements** (the results).
+
+Because the logical model is normalized and managed by the ORM, the same normalized structure is replicated consistently across all supported database engines.
+
+------------------------------------------------------------------------
+
+### 3.4 Main tables description
+
+The following table summarizes the most important tables of the system (the structure is the same in MySQL, PostgreSQL, SQL Server and Oracle):
+
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| Table name              | Purpose                                             | Main fields (examples)                                                                    | Relations                                                                      |
++=========================+=====================================================+===========================================================================================+================================================================================+
+| `person_patient`        | Stores patient demographic and contact information. | `id`, `document_number`, `first_name`, `last_name`, `birth_date`, `sex`, `phone`, `email` | 1–N with `order_order`; N–N with `person_insurer` via `person_insurerpatient`. |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `person_doctor`         | Stores basic information about doctors.             | `id`, `full_name`, `specialty`, `phone`, `email`                                          | Can be referenced from orders or results (future extensions).                  |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `person_insurer`        | Stores insurance companies.                         | `id`, `name`, `phone`, `email`                                                            | N–N with `person_patient` via `person_insurerpatient`.                         |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `person_insurerpatient` | Links patients with insurers and policy data.       | `id`, `patient_id`, `insurer_id`, `policy_number`, `status`, `start_date`, `end_date`     | Many records per patient and per insurer.                                      |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `order_order`           | Represents laboratory orders for a patient.         | `id`, `patient_id`, `doctor_id`, `priority`, `status`, `created_at`                       | 1–N with `result_result`.                                                      |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `result_result`         | Stores the results for each test in an order.       | `id`, `order_id`, `test_id`, `value`, `result_date`, `doctor_id`                          | N results per order, each linked to one test.                                  |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+| `mytest_test`           | Catalog of available laboratory tests.              | `id`, `name`, `code`, `unit`, `reference_min`, `reference_max`                            | Referenced by `result_result` as the test being measured.                      |
++-------------------------+-----------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+
+This structure provides a clear and normalized foundation for querying patients, insurance policies, orders and laboratory results from the ClinicalLaboratory system, independently of the relational database engine selected in the environment configuration.
+
+### 3.5 Mapping between modules, tables and endpoints
+
+The following table shows how the main functional modules are related to database tables and REST endpoints:
+
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Module (frontend) | Main table(s)                             | Example endpoints                                                                                       |
++===================+===========================================+=========================================================================================================+
+| Patients          | `person_patient`                          | `GET /api/patients/` • `POST /api/patients/` • `PUT /api/patients/{id}/` • `DELETE /api/patients/{id}/` |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Doctors           | `person_doctor`                           | `GET /api/doctors/` • `POST /api/doctors/` • `PUT /api/doctors/{id}/` • `DELETE /api/doctors/{id}/`     |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Insurers          | `person_insurer`                          | `GET /api/insurers/` • `POST /api/insurers/` • `PUT /api/insurers/{id}/` • `DELETE /api/insurers/{id}/` |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Policies          | `person_insurerpatient`                   | `GET /api/insurer-patients/` • `POST /api/insurer-patients/` • `PUT /api/insurer-patients/{id}/`        |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Orders            | `order_order`                             | `GET /api/orders/` • `POST /api/orders/` • `PUT /api/orders/{id}/`                                      |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Results           | `result_result`, `mytest_test`            | `GET /api/results/` • `POST /api/results/` • `PUT /api/results/{id}/`                                   |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Reports           | (aggregated queries over previous tables) | `GET /api/reports/summary/` (example endpoint for dashboard data)                                       |
++-------------------+-------------------------------------------+---------------------------------------------------------------------------------------------------------+
+
+## 4. Use Cases – CRUD
+
+### 4.1 Use Case: Create Patient
+
+Actor:\
+- System administrator or laboratory assistant.
+
+Description:\
+- The user registers a new patient in the ClinicalLaboratory system so that this person can later be linked to lab orders, results and insurance policies.
+
+Preconditions:\
+- The user is authenticated in the system.\
+- The “Patients” module is available and the backend API is online.
+
+Postconditions:\
+- A new record is created in the `person_patient` table (and replicated in the selected database engine).\
+- The patient appears in the patients list on the frontend.
+
+Main Flow:\
+1. The user navigates to **Gestión clínica → Patients**.\
+2. The user clicks on the **“New patient”** button.\
+3. The system opens the patient form dialog.\
+4. The user fills in document number, first name, last name, sex, birth date, phone and email.\
+5. The user confirms by clicking **“Save”**.\
+6. The frontend sends a `POST /api/patients/` request to the backend.\
+7. The backend validates the data and stores it using Django ORM in the active database engine.\
+8. The backend returns a `201 Created` response.\
+9. The patients table is refreshed and the new patient is shown.
+
+------------------------------------------------------------------------
+
+### 4.2 Use Case: Read Patient
+
+Actor:\
+- System administrator or laboratory assistant.
+
+Description:\
+- The user consults the list of registered patients, optionally filtering by document or name.
+
+Preconditions:\
+- At least one patient exists in the database.\
+- The user is authenticated.
+
+Postconditions:\
+- The user visualizes the requested information; no changes are made to the data.
+
+Main Flow:\
+1. The user navigates to **Gestión clínica → Patients**.\
+2. The frontend automatically calls `GET /api/patients/`.\
+3. The backend returns the JSON list of patients.\
+4. The patients are displayed in a paginated PrimeNG table.\
+5. Optionally, the user types text in the search box to filter by document or full name.\
+6. The table is dynamically filtered on the client side.
+
+------------------------------------------------------------------------
+
+### 4.3 Use Case: Update Patient
+
+Actor:\
+- System administrator or laboratory assistant.
+
+Description:\
+- The user modifies the information of an existing patient (for example, phone or email).
+
+Preconditions:\
+- The patient exists in the system.\
+- The user is authenticated.
+
+Postconditions:\
+- The patient record is updated in the database and the changes are visible in subsequent queries.
+
+Main Flow:\
+1. The user navigates to **Gestión clínica → Patients**.\
+2. The user clicks the **edit icon** on a specific patient row.\
+3. The system opens the form pre-filled with the patient data.\
+4. The user modifies the desired fields.\
+5. The user clicks **“Save”**.\
+6. The frontend sends a `PUT /api/patients/{id}/` (or `PATCH`) request with the updated data.\
+7. The backend validates and updates the record in the active database engine.\
+8. The backend returns `200 OK`.\
+9. The table is refreshed and the updated information is displayed.
+
+------------------------------------------------------------------------
+
+### 4.4 Use Case: Delete Patient
+
+Actor:\
+- System administrator.
+
+Description:\
+- The user removes a patient record that is no longer needed or was created by mistake.
+
+Preconditions:\
+- The patient exists and the administrator is allowed to delete data.
+
+Postconditions:\
+- The patient is marked as deleted or removed from the database (depending on the final business rules).
+
+Main Flow:\
+1. The user navigates to **Gestión clínica → Patients**.\
+2. The user clicks the **delete icon** on the selected patient row.\
+3. The system shows a confirmation dialog.\
+4. The user confirms the deletion.\
+5. The frontend sends a `DELETE /api/patients/{id}/` request.\
+6. The backend deletes the record using Django ORM in the active database engine.\
+7. The backend returns `204 No Content`.\
+8. The table is refreshed and the patient disappears from the list.
+
+> **Note:** similar CRUD use cases apply to Doctors, Insurers, Policies (Insurer–Patient), Orders and Results modules.
+
+------------------------------------------------------------------------
+
+## 5. Backend Documentation
+
+### 5.1 Backend Architecture
+
+The backend is implemented using **Django** with a REST-style API.\
+It is organized into several apps that represent the main domains of the ClinicalLaboratory:
+
+-   `person` – Manages patients, doctors, insurers and insurer–patient policies.\
+-   `order` – Manages laboratory orders (priority, status, dates, associated patient and doctor).\
+-   `result` – Manages laboratory results associated with orders and test parameters.\
+-   `mytest` – Manages the catalog of laboratory tests and parameters.
+
+The backend exposes JSON endpoints that are consumed by the Angular frontend.\
+The same Django models are persisted in different relational database engines (PostgreSQL, MySQL, SQL Server or Oracle) depending on the configuration defined in the `.env` file and `settings.py`.\
+Django ORM abstracts the engine, so the code is the same for all motors.
+
+Key characteristics:
+
+-   REST endpoints implemented with Django views (or Django REST Framework style).\
+-   Validation and business rules on the server side.\
+-   Use of serializers (or manual mapping) to transform models into JSON.\
+-   CORS configuration enabled so Angular (running on `http://localhost:4200`) can access the API.
+
+------------------------------------------------------------------------
+
+### 5.2 Folder Structure
+
+```{text}
+backend/
+├─ manage.py
+├─ clinical_lab/                # Django project settings (INSTALLED_APPS, DB engines, etc.)
+│  ├─ settings.py
+│  ├─ urls.py
+│  └─ wsgi.py
+├─ person/                      # Patients, doctors, insurers, policies
+│  ├─ models.py
+│  ├─ views.py
+│  ├─ serializers.py
+│  ├─ urls.py
+│  └─ admin.py
+├─ order/                       # Lab orders
+│  ├─ models.py
+│  ├─ views.py
+│  ├─ serializers.py
+│  ├─ urls.py
+│  └─ admin.py
+├─ result/                      # Lab results
+│  ├─ models.py
+│  ├─ views.py
+│  ├─ serializers.py
+│  ├─ urls.py
+│  └─ admin.py
+├─ mytest/                      # Test catalog and parameters
+│  ├─ models.py
+│  ├─ views.py
+│  ├─ serializers.py
+│  ├─ urls.py
+│  └─ admin.py
+└─ .env    
+```
+
+### 5.3 API Documentation (REST)
+
+**Example endpoint: create a new patient**
+
+-   Method & Path: `POST /api/patients/`
+
+-   Purpose:
+
+```         
+-   Registers a new patient in the ClinicalLaboratory system.
+```
+
+Request Body Example:
+
+``` json
+{
+  "document_number": "123456789",
+  "first_name": "Javier",
+  "last_name": "Carrillo",
+  "sex": "M",
+  "birth_date": "2005-01-13",
+  "phone": "3212598321",
+  "email": "jav@gmail.com"
+}
+```
+
+Responses:
+
+-   `201 Created` – Patient successfully created. Returns the created patient JSON.
+
+-   `400 Bad Request` – Validation error (missing or invalid fields).
+
+-   `500 Internal Server Error` – Unexpected server error.
+
+In a similar way there are endpoints like:
+
+-   `GET /api/patients/`
+
+-   `GET /api/patients/{id}/`
+
+-   `PUT /api/patients/{id}/`
+
+-   `DELETE /api/patients/{id}/`
+
+    and equivalent endpoints for doctors, insurers, policies, orders and results.
+
+### 5.4 REST Client
+
+For testing the API, a REST client is used (for example **VS Code REST Client**, **Thunder Client** or **Postman**).
+
+Typical tests:
+
+-   Sending `GET` requests to verify that lists and details are returned correctly.
+
+-   Sending `POST` requests to create new patients, doctors and orders.
+
+-   Sending `PUT/PATCH` requests to update records.
+
+-   Sending `DELETE` requests to confirm that elements are removed from the database.
+
+These tests are useful during development to verify the behavior of the API before integrating the frontend.
+
+### 5.5 Installation and execution
+
+This subsection summarizes the basic steps to run the *ClinicalLaboratory* system in a development environment.
+
+**Backend (Django API)**
+
+1.  Create and activate a Python virtual environment.\
+
+2.  Install the dependencies:
+
+    \`\`\`bash pip install -r requirements.txt
+
+3.  Configure the .env file with the desired database engine:
+
++:----------------------------------------------------------------------+
+| DB_ENGINE=postgresql \# or mysql / sqlserver / oracle                 |
+|                                                                       |
+| DB_NAME=clinicallab_db DB_USER=lab_user                               |
+|                                                                       |
+| DB_PASSWORD=\*\*\*\*\*\*\*\*                                          |
+|                                                                       |
+| DB_HOST=localhost                                                     |
+|                                                                       |
+| DB_PORT=5432                                                          |
++-----------------------------------------------------------------------+
+
+4.  Apply migrations to create the schema in the selected engine:
+
+---
+python manage.py migrate
+---
+
+5.  Start the development server:
+
+---
+python3 manage.py runserver
+---
+
+**Frontend (Angular)**
+
+1.  Install Node.js and Angular CLI.
+
+2.  In the `frontend/Frontend` folder, install dependencies:
+
+---
+npm install
+---
+
+3.  Start the Angular development server:
+
+---
+ng serve --open
+---
+
+4.  The application will be available at [`http://localhost:4200/`](http://localhost:4200/).
+
+The system will then consume the Django API (for example at [`http://localhost:8000/api/`](http://localhost:8000/api/)), as configured in the Angular environment files.
+
+## 6. Frontend Documentation
+
+### 6.1 Technical Frontend Documentation
+
+Framework Used:
+
+-   **Angular** (standalone components) with **TypeScript**.
+
+-   UI Library:
+
+-   **PrimeNG** components (tables, dialogs, buttons, tags, paginator).
+
+````         
+Folder Structure (simplified):
+
+```{text}
+frontend/Frontend/
+├─ src/
+│  ├─ app/
+│  │  ├─ app.ts                   # Root Angular component
+│  │  ├─ app.routes.ts            # Application routes
+│  │  ├─ components/
+│  │  │  └─ layout/
+│  │  │     ├─ header/
+│  │  │     │  ├─ header.ts
+│  │  │     │  └─ header.html
+│  │  │     ├─ aside/
+│  │  │     │  ├─ aside.ts
+│  │  │     │  └─ aside.html
+│  │  │     └─ footer/
+│  │  │        ├─ footer.ts
+│  │  │        └─ footer.html
+│  │  ├─ services/
+│  │  │  ├─ patients.service.ts
+│  │  │  ├─ doctors.service.ts
+│  │  │  ├─ insurers.service.ts
+│  │  │  ├─ insurer-patients.service.ts
+│  │  │  ├─ orders.service.ts
+│  │  │  └─ results.service.ts
+│  │  └─ views/
+│  │     ├─ patients/
+│  │     │  ├─ patients.ts
+│  │     │  └─ patients.html
+│  │     ├─ doctors/
+│  │     │  ├─ doctors.ts
+│  │     │  └─ doctors.html
+│  │     ├─ insurers/
+│  │     │  ├─ insurers.ts
+│  │     │  └─ insurers.html
+│  │     ├─ insurer-patients/
+│  │     │  ├─ insurer-patients.ts
+│  │     │  └─ insurer-patients.html
+│  │     ├─ orders/
+│  │     │  ├─ orders.ts
+│  │     │  └─ orders.html
+│  │     ├─ results/
+│  │     │  ├─ results.ts
+│  │     │  └─ results.html
+│  │     └─ reports/
+│  │        ├─ reports.ts
+│  │        └─ reports.html
+│  └─ styles.css                  # Global styles (dark theme, sidebar, etc.)
+```
+````
+
+Models, Services and Components:
+
+-   **Services** (`*.service.ts`) encapsulate HTTP calls to the Django API using Angular `HttpClient`.
+
+-   **View components** (`views/...`) handle the presentation and interaction logic of each module (patients, doctors, insurers, policies, orders, results, reports).
+
+-   **Layout components** (`header`, `aside`, `footer`) provide the global shell of the application: branding, navigation menu and user menu.
+
+### 6.2 Visual explanation of the system’s operation
+
+From the user’s perspective:
+
+1.  The user logs into the Clinical Laboratory system (Admin user).
+
+2.  The **layout header** displays the system logo and the logged-in username.
+
+3.  The **sidebar** contains the **Gestión clínica** menu with sub-options: Patients, Doctors, Insurers, Policies, plus standalone options for Orders, Results and Reports.
+
+4.  When the user selects a module, the corresponding Angular view is loaded and calls the appropriate REST endpoints.
+
+5.  Data is displayed in PrimeNG tables with pagination, search boxes and action buttons (edit, delete).
+
+6.  Modal dialogs are used to create and edit records, communicating with the backend via `HttpClient`.
+
+## 7. Frontend–Backend Integration
+
+The integration between frontend and backend is based on HTTP and JSON:
+
+-   The Angular application uses a base API URL defined in the environment configuration (for example [`http://localhost:8000/api/`](http://localhost:8000/api/)).
+
+-   Each service (`patients.service.ts`, `doctors.service.ts`, etc.) defines methods like `getAll()`, `create()`, `update()` and `delete()` that internally call the corresponding REST endpoints of the Django API.
+
+-   Django is configured with **CORS** to allow requests from [`http://localhost:4200`](http://localhost:4200).
+
+-   Responses are handled asynchronously in Angular using `Observable` subscriptions, updating the component state and the PrimeNG tables.
+
+This separation allows the same backend to be reused by other clients (mobile apps, another web frontend or external integrations) while the Angular application focuses on the user experience.
+
+## 8. Conclusions & Recommendations
+
+The ClinicalLaboratory system provides an integrated platform for managing patients, doctors, insurers, insurance policies, laboratory orders and results.\
+The architecture, based on Django + Angular, follows a clear separation of responsibilities between backend and frontend, which simplifies maintenance and future extension of the project. The use of multiple relational database engines through environment configuration demonstrates portability and adaptability to different institutional contexts.
+
+As future work, it is recommended to:
+
+-   Implement an authentication and authorization module with roles and permissions (for example, admin vs. laboratory technician).
+
+-   Add audit logs for critical operations (creation, update and deletion of clinical records).
+
+-   Extend the reporting module with more advanced filters and export options (PDF, Excel).
+
+-   Containerize the solution using Docker to standardize deployment on different servers and environments.
+
+## 9. Annexes (Optional)
+
+This section includes additional screenshots and code excerpts that complement the system documentation and show technical implementation details of the *ClinicalLaboratory* project.
+
+### 9.1 Backend key code excerpts
+
+Figure 9.1.1 shows the general structure of the Django backend, including the main apps (`person`, `order`, `result`, `mytest`) and the `.env` file used to configure the database engine.
+
+> 
+>
+> ![](images/clipboard-1471337512.png)
+>
+> \
+
+Figure 9.1.2 shows the main models defined in the `person` app, including `Patient`, `Doctor`, `Insurer` and `InsurerPatient`, which implement the core clinical and insurance entities of the system.
+
+> 
+>
+> ![](images/clipboard-787551314.png)\
+
+![](images/clipboard-4043241663.png)
+
+Figure 9.1.3 shows the models for laboratory orders and results, defined in the `order` and `result` apps. These classes represent the clinical workflow from the request of an order to the recording of test results.
+
+> \
+>
+> ![](images/clipboard-1969402248.png)
+
+![](images/clipboard-816873199.png)
+
+![](images/clipboard-633306072.png)
+
+![](images/clipboard-3024089384.png)
+
+![](images/clipboard-3673474623.png)
+
+Figure 9.1.4 shows an example of the `.env` file where the database engine and connection parameters are defined (engine, name, host, port and user). Passwords are omitted for security reasons.
+
+> \
+> ![](images/clipboard-3862019326.png)
+
+Figure 9.1.5 shows the `DATABASES` configuration in `settings.py`, where Django reads the environment variables and builds the connection for MySQL, PostgreSQL, SQL Server or Oracle, depending on the selected engine.
+
+> Aquí va la captura de `settings.py` en la parte de `DATABASES`\
+>
+> ![Mysql,Postgres,SQL Server,Oracle](images/clipboard-1704720420.png)
+
+### 9.2 Frontend key code excerpts
+
+Figure 9.6 shows the Angular frontend structure, including layout components (`header`, `aside`, `footer`), service classes and feature views for patients, doctors, insurers, policies, orders, results and reports.
+
+> \
+> ![](images/clipboard-2625031269.png)
+
+Figure 9.7 shows the `patients.service.ts` file, which encapsulates HTTP calls to the Django REST API (list, create, update and delete patients).
+
+> \
+>
+> ![](images/clipboard-3982214905.png)
+
+Figure 9.8 shows the main patients component (`patients.ts` or `patients.html`), where the service is consumed, the list of patients is loaded, the search box is handled and the PrimeNG table is rendered.
+
+> \
+> ![](images/clipboard-884179100.png)
+
+![](images/clipboard-3879791149.png)
+
+![](images/clipboard-3695479739.png)
+
+### 9.3 API testing and database engines
+
+Figure 9.9 shows an example of API testing using a REST client (VS Code REST Client, Thunder Client or Postman) for the `/api/patients/` endpoint, including the JSON response returned by the Django backend.
+
+> ![GET /api/mytest/paneltest/](images/clipboard-2359088917.png)
+
+Figure 9.10 (optional) shows the same database schema deployed on a different engine (for example PostgreSQL or SQL Server), demonstrating that the Django ORM and migrations can recreate the schema in multiple relational database management systems.
+
+![Mysql](images/clipboard-2994126870.png)
+
+![Postgres](images/clipboard-2262541681.png)
+
+![SQL server](images/clipboard-2724544154.png)
+
+![Oracle](images/clipboard-1264818839.png)
